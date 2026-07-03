@@ -1,7 +1,6 @@
 import React from 'react';
 import { Navigation } from './Navigation';
 import { Footer } from './Footer';
-import { ConciergeChat } from './ConciergeChat';
 import { CookieBanner } from './CookieBanner';
 import { BackToTop } from './BackToTop';
 import { ScrollToTop } from './ScrollToTop';
@@ -20,7 +19,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         {children}
       </main>
       <Footer />
-      <ConciergeChat />
       <CookieBanner />
       <BackToTop />
     </div>

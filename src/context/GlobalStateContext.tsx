@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { toast } from 'sonner';
 import { CURRENCY_RATES as DEFAULT_RATES } from '../services/data';
 
 export type Currency = 'CHF' | 'USD' | 'GBP' | 'EUR' | 'AED' | 'JPY';
@@ -60,9 +59,27 @@ interface GlobalState {
 const GlobalStateContext = createContext<GlobalState | undefined>(undefined);
 
 export const GlobalStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
-  const [user, setUser] = useState<User>({ name: '', email: '', isLoggedIn: false });
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('verde_cart') || '[]');
+    } catch { return []; }
+  });
+
+  const [wishlist, setWishlist] = useState<WishlistItem[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('verde_wishlist') || '[]');
+    } catch { return []; }
+  });
+
+  const [user, setUser] = useState<User>(() => {
+    try {
+      const saved = localStorage.getItem('verde_user');
+      return saved ? JSON.parse(saved) : { name: '', email: '', isLoggedIn: false };
+    } catch {
+      return { name: '', email: '', isLoggedIn: false };
+    }
+  });
+
   const [currency, setCurrency] = useState<Currency>('CHF');
   const [currencyRates, setCurrencyRates] = useState<Record<string, number>>(DEFAULT_RATES);
   const [searchQuery, setSearchQuery] = useState('');
@@ -97,37 +114,64 @@ export const GlobalStateProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const addToCart = useCallback((item: Omit<CartItem, 'quantity'>) => {
     setCart(prev => {
       const existing = prev.find(i => i.id === item.id && i.strap === item.strap && i.size === item.size);
-      if (existing) {
-        return prev.map(i => i === existing ? { ...i, quantity: i.quantity + 1 } : i);
-      }
-      return [...prev, { ...item, quantity: 1 }];
+      const updated = existing
+        ? prev.map(i => i === existing ? { ...i, quantity: i.quantity + 1 } : i)
+        : [...prev, { ...item, quantity: 1 }];
+      localStorage.setItem('verde_cart', JSON.stringify(updated));
+      return updated;
     });
   }, []);
 
   const removeFromCart = useCallback((id: string, strap: string, size: string) => {
-    setCart(prev => prev.filter(i => !(i.id === id && i.strap === strap && i.size === size)));
+    setCart(prev => {
+      const updated = prev.filter(i => !(i.id === id && i.strap === strap && i.size === size));
+      localStorage.setItem('verde_cart', JSON.stringify(updated));
+      return updated;
+    });
   }, []);
 
   const updateCartQuantity = useCallback((id: string, strap: string, size: string, quantity: number) => {
     if (quantity < 1) return;
-    setCart(prev => prev.map(i => (i.id === id && i.strap === strap && i.size === size) ? { ...i, quantity } : i));
+    setCart(prev => {
+      const updated = prev.map(i => (i.id === id && i.strap === strap && i.size === size) ? { ...i, quantity } : i);
+      localStorage.setItem('verde_cart', JSON.stringify(updated));
+      return updated;
+    });
   }, []);
 
-  const clearCart = useCallback(() => setCart([]), []);
+  const clearCart = useCallback(() => {
+    setCart([]);
+    localStorage.removeItem('verde_cart');
+  }, []);
 
   const addToWishlist = useCallback((item: WishlistItem) => {
     setWishlist(prev => {
       if (prev.some(i => i.id === item.id)) return prev;
-      return [...prev, item];
+      const updated = [...prev, item];
+      localStorage.setItem('verde_wishlist', JSON.stringify(updated));
+      return updated;
     });
   }, []);
 
   const removeFromWishlist = useCallback((id: string) => {
-    setWishlist(prev => prev.filter(i => i.id !== id));
+    setWishlist(prev => {
+      const updated = prev.filter(i => i.id !== id);
+      localStorage.setItem('verde_wishlist', JSON.stringify(updated));
+      return updated;
+    });
   }, []);
 
-  const login = useCallback((u: Omit<User, 'isLoggedIn'>) => setUser({ ...u, isLoggedIn: true }), []);
-  const logout = useCallback(() => setUser({ name: '', email: '', isLoggedIn: false }), []);
+  const login = useCallback((u: Omit<User, 'isLoggedIn'>) => {
+    const loggedInUser = { ...u, isLoggedIn: true };
+    setUser(loggedInUser);
+    localStorage.setItem('verde_user', JSON.stringify(loggedInUser));
+  }, []);
+
+  const logout = useCallback(() => {
+    setUser({ name: '', email: '', isLoggedIn: false });
+    localStorage.removeItem('verde_user');
+  }, []);
+
   const markNotificationRead = useCallback((id: string) => {
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
   }, []);

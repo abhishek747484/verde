@@ -49,7 +49,7 @@ const Cart: React.FC = () => {
             <p className="font-sans text-[14px] text-[rgba(245,240,232,0.6)] mb-12 max-w-md mx-auto">
               Our master watchmakers are currently crafting timepieces. Explore the collection to begin your journey.
             </p>
-            <GoldButton href="/collections">Explore Collection</GoldButton>
+            <GoldButton href="/">Explore Collection</GoldButton>
           </div>
         ) : (
           <div className="flex flex-col lg:flex-row gap-16 reveal">
@@ -114,7 +114,7 @@ const Cart: React.FC = () => {
                 ))}
               </div>
 
-              <GhostButton href="/collections">Continue Exploring</GhostButton>
+              <GhostButton href="/">Continue Exploring</GhostButton>
             </div>
 
             {/* Order Summary */}

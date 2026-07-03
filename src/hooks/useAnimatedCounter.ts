@@ -29,14 +29,13 @@ export const useAnimatedCounter = (end: number, duration: number = 2000) => {
     };
 
     const observer = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && !started) {
-        started = true;
-        requestAnimationFrame(animate);
-        observer.unobserve(element);
-      }
-    }, { threshold: 0.5 });
+  if (entries[0].isIntersecting) {
+    startTime = null;
+    requestAnimationFrame(animate);
+  }
+}, { threshold: 0 });
 
-    observer.observe(element);
+    setTimeout(() => observer.observe(element), 300);
 
     return () => {
       observer.unobserve(element);
